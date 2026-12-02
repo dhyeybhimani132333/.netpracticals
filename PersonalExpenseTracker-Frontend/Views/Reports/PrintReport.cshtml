@@ -1,0 +1,247 @@
+@model PersonalExpenseTracker.Models.ViewModels.FinancialReportViewModel
+@{
+    Layout = null; // Standalone printable page
+    var currency = Model.User.Currency;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Official Financial Statement - @Model.ReportTitle</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #1e293b;
+            background: #f8fafc;
+            padding: 30px;
+        }
+
+        .report-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            border: 1px solid #cbd5e1;
+        }
+
+        .report-header {
+            border-bottom: 3px solid #2563eb;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        .university-logo-badge {
+            background-color: #1e3a8a;
+            color: white;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 45%;
+            left: 20%;
+            font-size: 5rem;
+            color: rgba(37, 99, 235, 0.04);
+            transform: rotate(-30deg);
+            pointer-events: none;
+            font-weight: 900;
+            z-index: 0;
+        }
+
+        .summary-box {
+            background: #f1f5f9;
+            border-radius: 6px;
+            padding: 15px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .signature-line {
+            margin-top: 50px;
+            border-top: 1px dashed #94a3b8;
+            padding-top: 8px;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        @@media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            .report-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 20px !important;
+                max-width: 100% !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Action Bar (Hidden on print) -->
+    <div class="report-container no-print mb-3 text-end">
+        <button onclick="window.print()" class="btn btn-primary px-4 me-2">
+            <i class="bi bi-printer me-1"></i> Print / Save as PDF
+        </button>
+        <button onclick="window.close()" class="btn btn-outline-secondary">
+            Close
+        </button>
+    </div>
+
+    <!-- Official Report Document -->
+    <div class="report-container position-relative">
+        <div class="watermark">MARWADI UNIVERSITY</div>
+
+        <!-- Header -->
+        <div class="report-header d-flex justify-content-between align-items-start">
+            <div>
+                <span class="university-logo-badge mb-2">MARWADI UNIVERSITY</span>
+                <h4 class="fw-bold mb-0 text-dark">.NET TECHNOLOGIES - 01CE1523</h4>
+                <div class="text-muted small">Continuous Semester Evaluation (CSE) Mini Project</div>
+                <h5 class="fw-bold text-primary mt-2">The Personal Expense Tracker</h5>
+            </div>
+            <div class="text-end small text-muted">
+                <div><strong>Statement ID:</strong> STMT-@DateTime.Now.ToString("yyyyMMdd-HHmm")</div>
+                <div><strong>Generated Date:</strong> @Model.GeneratedOn.ToString("dd-MMM-yyyy HH:mm")</div>
+                <div><strong>Period:</strong> @Model.StartDate.ToString("dd-MMM-yyyy") to @Model.EndDate.ToString("dd-MMM-yyyy")</div>
+            </div>
+        </div>
+
+        <!-- Student & Team Meta Details -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 border rounded bg-light small">
+                    <strong class="d-block text-uppercase text-muted" style="font-size: 0.75rem;">Account Holder Details:</strong>
+                    <div><strong>Name:</strong> @Model.User.FullName</div>
+                    <div><strong>Enrollment No:</strong> @Model.User.EnrollmentNo</div>
+                    <div><strong>Email:</strong> @Model.User.Email</div>
+                    <div><strong>Mobile:</strong> @(Model.User.MobileNo ?? "N/A")</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded bg-light small">
+                    <strong class="d-block text-uppercase text-muted" style="font-size: 0.75rem;">Project Evaluation Team:</strong>
+                    <div><strong>Leader:</strong> Yash Sejpal (92400103552)</div>
+                    <div><strong>Member:</strong> Dhyey Bhimani (92400103048)</div>
+                    <div><strong>Course:</strong> .NET Technologies (01CE1523)</div>
+                    <div><strong>Lab Outcome:</strong> CO4 - Lab 9 (Reports &amp; Data Controls)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Summary Banner -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="summary-box">
+                    <small class="text-muted fw-semibold">TOTAL INCOME CREDITED</small>
+                    <h4 class="fw-bold text-success mb-0">+@currency@Model.TotalIncome.ToString("N2")</h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="summary-box" style="border-left-color: #ef4444;">
+                    <small class="text-muted fw-semibold">TOTAL EXPENDITURE DEBITED</small>
+                    <h4 class="fw-bold text-danger mb-0">-@currency@Model.TotalExpense.ToString("N2")</h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="summary-box" style="border-left-color: #10b981;">
+                    <small class="text-muted fw-semibold">NET SAVINGS RETAINED</small>
+                    <h4 class="fw-bold @(Model.NetSavings >= 0 ? "text-primary" : "text-danger") mb-0">
+                        @currency@Model.NetSavings.ToString("N2")
+                    </h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Wise Spending Breakdown -->
+        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">1. Category-Wise Expenditure Breakdown</h6>
+        <table class="table table-bordered table-sm mb-4 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Category Name</th>
+                    <th class="text-center">Transactions Count</th>
+                    <th class="text-end">Percentage Share</th>
+                    <th class="text-end">Total Amount Debited</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var exp in Model.ExpenseByCategory)
+                {
+                    <tr>
+                        <td>@exp.CategoryName</td>
+                        <td class="text-center">@exp.TransactionCount</td>
+                        <td class="text-end">@exp.Percentage%</td>
+                        <td class="text-end fw-bold text-danger">@currency@exp.TotalAmount.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Detailed Transaction Ledger -->
+        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">2. Detailed Itemized Transaction Ledger</h6>
+        <table class="table table-bordered table-sm mb-4 small">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 100px;">Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description / Payee</th>
+                    <th>Account / Mode</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tx in Model.DetailedTransactions)
+                {
+                    <tr>
+                        <td>@tx.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                        <td class="fw-bold @(tx.IsIncome ? "text-success" : "text-danger")">@tx.Type</td>
+                        <td>@tx.CategoryName</td>
+                        <td>@tx.Description</td>
+                        <td>@tx.AccountName (@tx.PaymentMode)</td>
+                        <td class="text-end fw-bold @(tx.IsIncome ? "text-success" : "text-danger")">
+                            @(tx.IsIncome ? "+" : "-")@currency@tx.Amount.ToString("N2")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Signatures & Verification -->
+        <div class="row pt-4">
+            <div class="col-4 text-center">
+                <div class="signature-line">
+                    <strong>Yash Sejpal</strong><br />
+                    Team Member 1 (Team Leader)<br />
+                    Enr: 92400103552
+                </div>
+            </div>
+            <div class="col-4 text-center">
+                <div class="signature-line">
+                    <strong>Dhyey Bhimani</strong><br />
+                    Team Member 2<br />
+                    Enr: 92400103048
+                </div>
+            </div>
+            <div class="col-4 text-center">
+                <div class="signature-line">
+                    <strong>Faculty Evaluator Signature</strong><br />
+                    Department of Computer Engineering<br />
+                    Marwadi University
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

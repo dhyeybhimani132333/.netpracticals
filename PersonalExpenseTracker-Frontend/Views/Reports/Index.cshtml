@@ -1,0 +1,164 @@
+@model PersonalExpenseTracker.Models.ViewModels.FinancialReportViewModel
+@{
+    ViewData["Title"] = "Financial Reports & Statements";
+    var currency = Model.User.Currency;
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
+    <div>
+        <h4 class="fw-bold mb-1">Financial Reports &amp; Statements</h4>
+        <p class="text-muted mb-0 small">Comprehensive statement analysis for Continuous Semester Evaluation (CSE).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="PrintReport" asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")" target="_blank" class="btn btn-outline-primary d-flex align-items-center gap-1">
+            <i class="bi bi-printer"></i> Official Printable Report (Crystal-Report Style)
+        </a>
+        <a asp-action="ExportCsv" asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")" class="btn btn-outline-secondary d-flex align-items-center gap-1">
+            <i class="bi bi-file-earmark-excel"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Date Range Filter -->
+<div class="card card-custom p-3 mb-4">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-0">From Date</label>
+            <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-0">To Date</label>
+            <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end gap-2" style="margin-top: 19px;">
+            <button type="submit" class="btn btn-sm btn-primary-custom flex-grow-1"><i class="bi bi-filter"></i> Generate Report</button>
+            <a asp-action="Index" class="btn btn-sm btn-light border">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Statement Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="text-muted small fw-semibold text-uppercase">Total Income</span>
+            <h3 class="fw-bold text-success mt-1">+@currency@Model.TotalIncome.ToString("N2")</h3>
+            <span class="text-muted small">@Model.IncomeByCategory.Sum(x => x.TransactionCount) credits</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="text-muted small fw-semibold text-uppercase">Total Expenses</span>
+            <h3 class="fw-bold text-danger mt-1">-@currency@Model.TotalExpense.ToString("N2")</h3>
+            <span class="text-muted small">@Model.ExpenseByCategory.Sum(x => x.TransactionCount) debits</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="text-muted small fw-semibold text-uppercase">Net Savings</span>
+            <h3 class="fw-bold @(Model.NetSavings >= 0 ? "text-primary" : "text-danger") mt-1">
+                @currency@Model.NetSavings.ToString("N2")
+            </h3>
+            <span class="badge @(Model.SavingsPercentage >= 20 ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning")">
+                @Model.SavingsPercentage% Savings Rate
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Category Breakdown Grids -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card card-custom p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-graph-down-arrow text-danger me-2"></i>Expense Breakdown by Category</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light small text-muted">
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-center">Count</th>
+                            <th class="text-end">Share</th>
+                            <th class="text-end">Total Spent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.ExpenseByCategory)
+                        {
+                            <tr>
+                                <td class="fw-medium">@item.CategoryName</td>
+                                <td class="text-center text-muted small">@item.TransactionCount</td>
+                                <td class="text-end small text-muted">@item.Percentage%</td>
+                                <td class="text-end fw-bold text-danger">@currency@item.TotalAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card card-custom p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow text-success me-2"></i>Income Sources Breakdown</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light small text-muted">
+                        <tr>
+                            <th>Source</th>
+                            <th class="text-center">Count</th>
+                            <th class="text-end">Share</th>
+                            <th class="text-end">Total Earned</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.IncomeByCategory)
+                        {
+                            <tr>
+                                <td class="fw-medium">@item.CategoryName</td>
+                                <td class="text-center text-muted small">@item.TransactionCount</td>
+                                <td class="text-end small text-muted">@item.Percentage%</td>
+                                <td class="text-end fw-bold text-success">@currency@item.TotalAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Transactions in Period -->
+<div class="card card-custom p-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-list-check text-primary me-2"></i>Detailed Itemized Ledger</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Account</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tx in Model.DetailedTransactions)
+                {
+                    <tr>
+                        <td class="small text-muted">@tx.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                        <td>
+                            <span class="@(tx.IsIncome ? "badge-income" : "badge-expense") small">@tx.Type</span>
+                        </td>
+                        <td>@tx.CategoryName</td>
+                        <td>@tx.Description</td>
+                        <td class="small text-muted">@tx.AccountName</td>
+                        <td class="text-end fw-bold @(tx.IsIncome ? "text-success" : "text-danger")">
+                            @(tx.IsIncome ? "+" : "-")@currency@tx.Amount.ToString("N2")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

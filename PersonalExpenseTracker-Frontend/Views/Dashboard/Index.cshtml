@@ -1,0 +1,336 @@
+@model PersonalExpenseTracker.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Financial Dashboard";
+    var currency = Model.CurrentUser.Currency;
+}
+
+<!-- Welcome Header & Quick Action -->
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
+    <div>
+        <h4 class="fw-bold mb-1">@Model.CurrentUser.GetGreeting()</h4>
+        <p class="text-muted mb-0 small">Here is a live summary of your income, expenses, and monthly budget.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Transactions" asp-action="Create" asp-route-type="Income" class="btn btn-outline-success d-flex align-items-center gap-1">
+            <i class="bi bi-arrow-down-left"></i> Log Income
+        </a>
+        <a asp-controller="Transactions" asp-action="Create" asp-route-type="Expense" class="btn btn-outline-danger d-flex align-items-center gap-1">
+            <i class="bi bi-arrow-up-right"></i> Log Expense
+        </a>
+    </div>
+</div>
+
+<!-- Budget Alerts (Lab 3: Alerts & Exception Reporting) -->
+@if (Model.BudgetAlerts.Any())
+{
+    @foreach (var alert in Model.BudgetAlerts)
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm border-0 d-flex align-items-center mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 me-2 text-warning"></i>
+            <div class="small fw-medium">@alert</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+}
+
+<!-- Top 4 KPI Stat Cards -->
+<div class="row g-3 mb-4">
+    <!-- Card 1: Total Balance -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small fw-semibold text-uppercase">Total Balance</span>
+                <div class="bg-primary-subtle text-primary p-2 rounded-3">
+                    <i class="bi bi-wallet2 fs-5"></i>
+                </div>
+            </div>
+            <h3 class="fw-bold mb-1">@currency@Model.TotalBalance.ToString("N2")</h3>
+            <span class="text-muted small">Across @Model.UserAccounts.Count Accounts</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Monthly Income -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small fw-semibold text-uppercase">Month's Income</span>
+                <div class="bg-success-subtle text-success p-2 rounded-3">
+                    <i class="bi bi-graph-up-arrow fs-5"></i>
+                </div>
+            </div>
+            <h3 class="fw-bold mb-1 text-success">+@currency@Model.MonthlyIncome.ToString("N2")</h3>
+            <span class="text-muted small">Earned this month</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Monthly Expenses -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small fw-semibold text-uppercase">Month's Expenses</span>
+                <div class="bg-danger-subtle text-danger p-2 rounded-3">
+                    <i class="bi bi-graph-down-arrow fs-5"></i>
+                </div>
+            </div>
+            <h3 class="fw-bold mb-1 text-danger">-@currency@Model.MonthlyExpense.ToString("N2")</h3>
+            <span class="text-muted small">Spent this month</span>
+        </div>
+    </div>
+
+    <!-- Card 4: Net Savings & Rate -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small fw-semibold text-uppercase">Net Savings</span>
+                <div class="bg-info-subtle text-info p-2 rounded-3">
+                    <i class="bi bi-piggy-bank fs-5"></i>
+                </div>
+            </div>
+            <h3 class="fw-bold mb-1 @(Model.MonthlySavings >= 0 ? "text-primary" : "text-danger")">
+                @currency@Model.MonthlySavings.ToString("N2")
+            </h3>
+            <span class="badge @(Model.SavingsRatePercentage >= 20 ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning")">
+                @Model.SavingsRatePercentage% Savings Rate
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Overall Monthly Budget Progress Bar -->
+<div class="card card-custom p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <span class="fw-bold text-dark">Overall Monthly Spending Limit</span>
+            <span class="text-muted small ms-2">(@currency@Model.MonthlyExpense.ToString("N2") of @currency@Model.MonthlyBudgetLimit.ToString("N2"))</span>
+        </div>
+        <span class="badge @(Model.BudgetSpentPercentage > 100 ? "bg-danger" : Model.BudgetSpentPercentage >= 80 ? "bg-warning text-dark" : "bg-primary")">
+            @Model.BudgetSpentPercentage% Used
+        </span>
+    </div>
+    <div class="progress" style="height: 10px;">
+        <div class="progress-bar @(Model.BudgetSpentPercentage > 100 ? "bg-danger" : Model.BudgetSpentPercentage >= 80 ? "bg-warning" : "bg-primary")" 
+             role="progressbar" 
+             style="width: @(Math.Min(Model.BudgetSpentPercentage, 100))%;" 
+             aria-valuenow="@Model.BudgetSpentPercentage" 
+             aria-valuemin="0" 
+             aria-valuemax="100">
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section (Lab 9: Data Visualization with Chart.js) -->
+<div class="row g-4 mb-4">
+    <!-- Bar Chart: Monthly Income vs Expenses -->
+    <div class="col-lg-8">
+        <div class="card card-custom p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Income vs. Expenses (Last 6 Months)</h6>
+                <small class="text-muted">Trend Analysis</small>
+            </div>
+            <div style="position: relative; height: 280px;">
+                <canvas id="monthlyTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doughnut Chart: Expenses by Category -->
+    <div class="col-lg-4">
+        <div class="card card-custom p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart me-2 text-primary"></i>Spending by Category</h6>
+                <small class="text-muted">This Month</small>
+            </div>
+            <div style="position: relative; height: 280px;" class="d-flex align-items-center justify-content-center">
+                @if (Model.CategoryExpenseData.Any())
+                {
+                    <canvas id="categoryPieChart"></canvas>
+                }
+                else
+                {
+                    <div class="text-center text-muted">
+                        <i class="bi bi-inbox fs-2 d-block mb-1"></i>
+                        <small>No expense data recorded this month.</small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Section: Category Budgets & Recent Transactions -->
+<div class="row g-4">
+    <!-- Recent Transactions -->
+    <div class="col-lg-8">
+        <div class="card card-custom p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Transactions</h6>
+                <a asp-controller="Transactions" asp-action="Index" class="text-decoration-none small fw-semibold">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-muted">
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Account</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentTransactions.Any())
+                        {
+                            @foreach (var tx in Model.RecentTransactions)
+                            {
+                                <tr>
+                                    <td class="small text-muted text-nowrap">@tx.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                                    <td>
+                                        <span class="badge rounded-pill text-dark border d-inline-flex align-items-center gap-1" style="background-color: @(tx.CategoryColor)15; border-color: @(tx.CategoryColor) !important;">
+                                            <i class="bi @tx.CategoryIcon" style="color: @tx.CategoryColor"></i>
+                                            @tx.CategoryName
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium text-dark text-truncate" style="max-width: 200px;">@tx.Description</div>
+                                        @if (!string.IsNullOrEmpty(tx.Notes))
+                                        {
+                                            <small class="text-muted text-truncate d-block" style="max-width: 200px;">@tx.Notes</small>
+                                        }
+                                    </td>
+                                    <td><small class="text-muted">@tx.AccountName</small></td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="fw-bold @(tx.IsIncome ? "text-success" : "text-danger")">
+                                            @(tx.IsIncome ? "+" : "-")@currency@tx.Amount.ToString("N2")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No recent transactions logged.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Budgets Tracking -->
+    <div class="col-lg-4">
+        <div class="card card-custom p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-bullseye me-2 text-primary"></i>Category Budgets</h6>
+                <a asp-controller="Budgets" asp-action="Index" class="text-decoration-none small fw-semibold">Manage <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                @if (Model.CategoryBudgets.Any())
+                {
+                    @foreach (var b in Model.CategoryBudgets.Take(5))
+                    {
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center small mb-1">
+                                <span class="fw-semibold">
+                                    <i class="bi @b.CategoryIcon me-1" style="color: @b.CategoryColor;"></i>
+                                    @b.CategoryName
+                                </span>
+                                <span class="@(b.IsExceeded ? "text-danger fw-bold" : "text-muted")">
+                                    @currency@b.SpentAmount.ToString("N0") / @currency@b.AllocatedAmount.ToString("N0")
+                                </span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar @(b.IsExceeded ? "bg-danger" : b.IsWarning ? "bg-warning" : "bg-success")" 
+                                     role="progressbar" 
+                                     style="width: @(Math.Min(b.PercentageUsed, 100))%;" 
+                                     aria-valuenow="@b.PercentageUsed" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3 small">
+                        No category budgets configured for this month.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Chart 1: Monthly Income vs Expense Bar Chart (Lab 9: Data Controls & Visualization)
+        const trendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyLabels)),
+                datasets: [
+                    {
+                        label: 'Income (₹)',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncomeData)),
+                        backgroundColor: '#10b981',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Expenses (₹)',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyExpenseData)),
+                        backgroundColor: '#ef4444',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(val) { return '₹' + val.toLocaleString(); }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Category Breakdown Doughnut Chart
+        @if (Model.CategoryExpenseData.Any())
+        {
+            <text>
+            const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
+            new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryLabels)),
+                    datasets: [{
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryExpenseData)),
+                        backgroundColor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryColors)),
+                        borderWidth: 2,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+            </text>
+        }
+    </script>
+}

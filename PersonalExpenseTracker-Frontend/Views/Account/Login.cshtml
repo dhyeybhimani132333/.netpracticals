@@ -1,0 +1,78 @@
+@model PersonalExpenseTracker.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="row justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-custom p-4 p-md-5 border-0 shadow-lg">
+            <div class="text-center mb-4">
+                <div class="bg-primary text-white p-3 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 58px; height: 58px;">
+                    <i class="bi bi-wallet2 fs-3"></i>
+                </div>
+                <h3 class="fw-bold text-dark">Welcome Back</h3>
+                <p class="text-muted small">Sign in to your Personal Expense Tracker</p>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1">.NET TECHNOLOGIES - 01CE1523</span>
+            </div>
+
+            <form asp-action="Login" method="post" class="needs-validation">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                        <input asp-for="Email" class="form-control border-start-0" placeholder="name@marwadiuniversity.ac.in" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                        <input asp-for="Password" class="form-control border-start-0" placeholder="••••••••" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label text-muted small">Remember me on this browser</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary-custom w-100 py-2 fs-6 mb-3">Sign In</button>
+
+                <div class="text-center">
+                    <span class="text-muted small">Don't have an account? </span>
+                    <a asp-action="Register" class="text-decoration-none fw-semibold">Register here</a>
+                </div>
+            </form>
+
+            <!-- Quick Demo Credentials Box for Evaluation / Viva -->
+            <div class="mt-4 p-3 bg-light rounded-3 border">
+                <small class="fw-bold text-uppercase text-muted d-block mb-2" style="font-size: 0.72rem;">Quick Fill Demo Accounts (For Viva / Lab Evaluation):</small>
+                <div class="d-flex flex-column gap-1 small">
+                    <a href="javascript:void(0)" onclick="fillCredentials('yash.sejpal133631@@marwadiuniversity.ac.in', 'Password@123')" class="text-decoration-none d-flex justify-content-between align-items-center p-1 rounded hover-bg">
+                        <span><strong>Yash Sejpal (Team Leader)</strong>: yash.sejpal133631@@marwadiuniversity.ac.in</span>
+                        <span class="badge bg-secondary">Fill</span>
+                    </a>
+                    <a href="javascript:void(0)" onclick="fillCredentials('dhyey.bhimani@@marwadiuniversity.ac.in', 'Password@123')" class="text-decoration-none d-flex justify-content-between align-items-center p-1 rounded hover-bg">
+                        <span><strong>Dhyey Bhimani (Member)</strong>: dhyey.bhimani@@marwadiuniversity.ac.in</span>
+                        <span class="badge bg-secondary">Fill</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function fillCredentials(email, pwd) {
+            document.getElementById('Email').value = email;
+            document.getElementById('Password').value = pwd;
+        }
+    </script>
+}

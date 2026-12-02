@@ -1,0 +1,178 @@
+@model List<PersonalExpenseTracker.Models.Domain.Budget>
+@{
+    ViewData["Title"] = "Monthly Budgets";
+    var currency = Context.Session.GetString("Currency") ?? "₹";
+    int selectedMonth = ViewBag.SelectedMonth ?? DateTime.Today.Month;
+    int selectedYear = ViewBag.SelectedYear ?? DateTime.Today.Year;
+    var alerts = ViewBag.Alerts as List<string> ?? new List<string>();
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
+    <div>
+        <h4 class="fw-bold mb-1">Monthly Budgets &amp; Limits</h4>
+        <p class="text-muted mb-0 small">Set spending caps per category to avoid overspending and receive proactive alerts.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <!-- Month Selector Form -->
+        <form method="get" asp-action="Index" class="d-flex gap-2">
+            <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m" selected="@(m == selectedMonth)">
+                        @(new DateTime(2026, m, 1).ToString("MMMM"))
+                    </option>
+                }
+            </select>
+            <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+                @for (int y = DateTime.Today.Year - 1; y <= DateTime.Today.Year + 1; y++)
+                {
+                    <option value="@y" selected="@(y == selectedYear)">@y</option>
+                }
+            </select>
+        </form>
+
+        <button type="button" class="btn btn-primary-custom btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#setBudgetModal">
+            <i class="bi bi-plus-lg"></i> Set Budget
+        </button>
+    </div>
+</div>
+
+<!-- Alerts list (Lab 3: Exception Handling & Alert Reporting) -->
+@if (alerts.Any())
+{
+    @foreach (var alert in alerts)
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm border-0 d-flex align-items-center mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 me-2 text-warning"></i>
+            <div class="small fw-medium">@alert</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+}
+
+<!-- Budgets Cards Grid -->
+<div class="row g-4">
+    @if (Model.Any())
+    {
+        @foreach (var b in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-custom p-4 h-100 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="p-2 rounded-3 text-white d-flex align-items-center justify-content-center" style="background-color: @b.CategoryColor; width: 44px; height: 44px;">
+                                <i class="bi @b.CategoryIcon fs-5"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">@b.CategoryName</h6>
+                                <small class="text-muted">Threshold: @b.AlertThresholdPercent%</small>
+                            </div>
+                        </div>
+
+                        <form asp-action="Delete" asp-route-id="@b.BudgetId" asp-route-month="@b.Month" asp-route-year="@b.Year" method="post" onsubmit="return confirm('Remove budget for @b.CategoryName?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-light text-danger" title="Remove Budget"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-baseline mb-1">
+                            <span class="fs-5 fw-bold text-dark">@currency@b.SpentAmount.ToString("N2")</span>
+                            <span class="text-muted small">of @currency@b.AllocatedAmount.ToString("N2")</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar @(b.IsExceeded ? "bg-danger" : b.IsWarning ? "bg-warning" : "bg-success")" 
+                                 role="progressbar" 
+                                 style="width: @(Math.Min(b.PercentageUsed, 100))%;" 
+                                 aria-valuenow="@b.PercentageUsed" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top small">
+                        <span>
+                            @if (b.IsExceeded)
+                            {
+                                <span class="badge bg-danger-subtle text-danger fw-bold">Over Budget by @currency@((b.SpentAmount - b.AllocatedAmount).ToString("N2"))</span>
+                            }
+                            else if (b.IsWarning)
+                            {
+                                <span class="badge bg-warning-subtle text-warning fw-bold">Warning: @b.PercentageUsed% Used</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success fw-bold">On Track (@currency@b.RemainingAmount.ToString("N2") left)</span>
+                            }
+                        </span>
+                        <span class="text-muted">@b.PercentageUsed%</span>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="col-12">
+            <div class="card card-custom p-5 text-center text-muted">
+                <i class="bi bi-pie-chart fs-1 mb-2 text-primary opacity-50"></i>
+                <h5 class="fw-bold text-dark">No Budgets Set For This Month</h5>
+                <p class="small text-muted mb-3">Click below to allocate spending limits for your expense categories.</p>
+                <div>
+                    <button type="button" class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#setBudgetModal">
+                        <i class="bi bi-plus-lg me-1"></i> Set New Budget
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Set / Edit Budget Modal -->
+<div class="modal fade" id="setBudgetModal" tabindex="-1" aria-labelledby="setBudgetModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="setBudgetModalLabel">Set Category Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="SetBudget" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" name="Month" value="@selectedMonth" />
+                    <input type="hidden" name="Year" value="@selectedYear" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Expense Category</label>
+                        <select name="CategoryId" class="form-select" required>
+                            <option value="">-- Select Expense Category --</option>
+                            @foreach (var c in ViewBag.CategoriesList as List<SelectListItem> ?? new List<SelectListItem>())
+                            {
+                                <option value="@c.Value">@c.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Monthly Allocated Limit (₹)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light fw-bold">₹</span>
+                            <input type="number" name="AllocatedAmount" class="form-control" placeholder="5000" step="100" min="100" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Alert Threshold (%)</label>
+                        <input type="number" name="AlertThresholdPercent" class="form-control" value="80" min="50" max="100" />
+                        <small class="text-muted">You will be alerted once spending reaches this percentage.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Save Budget</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
